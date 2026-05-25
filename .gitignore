@@ -40,6 +40,12 @@ venv.bak/
 .vscode/
 .idea/
 
+# Node / Web
+node_modules/
+*.tsbuildinfo
+.vite/
+coverage/
+
 # Simulation Output
 ###################
 runs/

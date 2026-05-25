@@ -1,0 +1,17 @@
+{
+  "name": "agent-econ",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "build": "npm run -w @agent-econ/sim-core build && npm run -w @agent-econ/web build",
+    "dev": "npm run -w @agent-econ/web dev",
+    "typecheck": "npm run -w @agent-econ/sim-core typecheck && npm run -w @agent-econ/web typecheck"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.3"
+  }
+}

@@ -1,0 +1,132 @@
+:root {
+  color-scheme: dark;
+  font-family: "IBM Plex Sans", "Segoe UI", sans-serif;
+  --bg: #05070f;
+  --bg-soft: #0a1020;
+  --panel: #0d1528;
+  --panel-2: #111c34;
+  --ink: #dbe7ff;
+  --muted: #97a8d1;
+  --accent: #3b82f6;
+  --accent-2: #22d3ee;
+  --line: #20304f;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background:
+    radial-gradient(1200px 800px at 5% -20%, #17316555, transparent 60%),
+    radial-gradient(1200px 900px at 100% 0%, #0f766e33, transparent 60%),
+    linear-gradient(160deg, #04060d, var(--bg));
+  color: var(--ink);
+}
+
+#app {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 16px;
+}
+
+h1 {
+  margin: 0 0 12px;
+  letter-spacing: 0.2px;
+  font-weight: 650;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28);
+}
+
+.controls label {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.controls input {
+  width: 90px;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  color: var(--ink);
+  border-radius: 8px;
+  padding: 5px 8px;
+}
+
+.controls button {
+  border: 1px solid var(--line);
+  background: linear-gradient(180deg, #17284a, #111f39);
+  color: var(--ink);
+  border-radius: 8px;
+  padding: 6px 10px;
+  cursor: pointer;
+  transition: transform 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
+}
+
+.controls button:hover {
+  border-color: var(--accent-2);
+  box-shadow: 0 0 0 1px #22d3ee44 inset;
+  transform: translateY(-1px);
+}
+
+.meta {
+  margin-top: 10px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px;
+  color: var(--muted);
+}
+
+.meta pre {
+  margin: 0;
+  margin-top: 8px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: #b7c7ef;
+}
+
+.meta.collapsed pre {
+  display: none;
+}
+
+.meta.collapsed {
+  display: none;
+}
+
+.dashboard {
+  margin-top: 12px;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+
+canvas {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #090f1f;
+}
+
+.charts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+@media (max-width: 900px) {
+  .charts {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Agent Econ</title>
+  </head>
+  <body>
+    <div id="app">
+      <header>
+        <h1>Agent Econ</h1>
+      </header>
+      <section class="controls">
+        <label>Seed <input id="seed-input" type="number" value="42" /></label>
+        <label>Tick/ms <input id="tick-ms-input" type="number" value="250" min="10" /></label>
+        <button id="create-btn">Create Run</button>
+        <button id="start-btn">Start</button>
+        <button id="pause-btn">Pause</button>
+        <button id="step-btn">Step</button>
+        <button id="reset-btn">Reset</button>
+        <button id="meta-toggle-btn" aria-expanded="false">Show Metadata</button>
+      </section>
+      <section class="meta">
+        <pre id="run-meta">No run created.</pre>
+      </section>
+      <section class="dashboard">
+        <canvas id="agent-canvas" width="800" height="420"></canvas>
+        <div class="charts">
+          <canvas id="sales-chart" width="380" height="160"></canvas>
+          <canvas id="unemployment-chart" width="380" height="160"></canvas>
+          <canvas id="wages-chart" width="380" height="160"></canvas>
+          <canvas id="dividends-chart" width="380" height="160"></canvas>
+        </div>
+      </section>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
