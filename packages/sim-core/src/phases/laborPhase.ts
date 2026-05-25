@@ -6,7 +6,13 @@ function employedAtFirmByRole(state: SimulationState, firmId: number, role: 1 | 
   return state.households.filter((h) => h.employer_id === firmId && h.job_role === role);
 }
 
-export function runLaborPhase(state: SimulationState, ctx: PhaseContext, totalPayoutByFirm: number[]): void {
+function payrollDue(state: SimulationState, firmId: number): number {
+  return state.households
+    .filter((h) => h.employer_id === firmId)
+    .reduce((acc, h) => acc + Math.max(0, h.contract_wage), 0);
+}
+
+export function runLaborPhase(state: SimulationState, ctx: PhaseContext): void {
   const activeFirms = state.firms.filter((f) => !f.is_bankrupt);
 
   for (const firm of state.firms) {
@@ -64,6 +70,7 @@ export function runLaborPhase(state: SimulationState, ctx: PhaseContext, totalPa
 
       hh.employer_id = -1;
       hh.job_role = 0;
+      hh.contract_wage = 0;
       toLayoff -= 1;
       incEvent(ctx.event_counts, "strategic_layoffs");
     }
@@ -71,8 +78,7 @@ export function runLaborPhase(state: SimulationState, ctx: PhaseContext, totalPa
 
   for (const firm of activeFirms) {
     const totalWorkers = firm.num_prod_workers + firm.num_logi_workers + firm.num_sales_workers;
-    const layoffThreshold =
-      (totalPayoutByFirm[firm.id] ?? 0) * state.config.firm_layoff_capital_threshold_factor;
+    const layoffThreshold = payrollDue(state, firm.id) * state.config.firm_layoff_capital_threshold_factor;
     if (firm.balance < layoffThreshold && totalWorkers > 1) {
       const ownerId = firm.owner_id;
       const candidates = state.households.filter((h) => h.employer_id === firm.id && h.id !== ownerId);
@@ -83,6 +89,7 @@ export function runLaborPhase(state: SimulationState, ctx: PhaseContext, totalPa
         if (victim.job_role === 3) firm.num_sales_workers = Math.max(0, firm.num_sales_workers - 1);
         victim.employer_id = -1;
         victim.job_role = 0;
+        victim.contract_wage = 0;
         incEvent(ctx.event_counts, "emergency_layoffs");
       }
     }
@@ -90,41 +97,63 @@ export function runLaborPhase(state: SimulationState, ctx: PhaseContext, totalPa
 
   for (const firm of state.firms) {
     firm.failed_to_hire_last_tick = false;
+    firm.vacancies_posted_last_tick = 0;
+    firm.vacancies_filled_last_tick = 0;
+    firm.unfilled_vacancies_last_tick = 0;
   }
   const unemployed = state.households.filter((h) => h.employer_id === -1);
-  const hiresCap = Math.ceil(unemployed.length * state.config.max_hires_per_tick_rate);
-  const unemploymentPool = [...unemployed];
-  ctx.rng.shuffleInPlace(unemploymentPool);
-  const hirable = unemploymentPool.slice(0, hiresCap);
 
   const openPositions: Array<{ firmId: number; role: 1 | 2 | 3; wage: number }> = [];
   for (const firm of activeFirms) {
-    const budgetThreshold =
-      (totalPayoutByFirm[firm.id] ?? 0) * state.config.firm_hiring_revenue_threshold_factor;
+    const budgetThreshold = payrollDue(state, firm.id) * state.config.firm_hiring_revenue_threshold_factor;
     if (firm.balance <= budgetThreshold) continue;
     const prodDeficit = Math.max(0, firm.target_prod_workers - firm.num_prod_workers);
     const logiDeficit = Math.max(0, firm.target_logi_workers - firm.num_logi_workers);
     const salesDeficit = Math.max(0, firm.target_sales_workers - firm.num_sales_workers);
     if (prodDeficit + logiDeficit + salesDeficit === 0) continue;
     firm.failed_to_hire_last_tick = true;
-    for (let i = 0; i < prodDeficit; i += 1) openPositions.push({ firmId: firm.id, role: 1, wage: firm.wage_rate });
-    for (let i = 0; i < logiDeficit; i += 1) openPositions.push({ firmId: firm.id, role: 2, wage: firm.wage_rate });
-    for (let i = 0; i < salesDeficit; i += 1) openPositions.push({ firmId: firm.id, role: 3, wage: firm.wage_rate });
+    for (let i = 0; i < prodDeficit; i += 1) openPositions.push({ firmId: firm.id, role: 1, wage: firm.posted_wage });
+    for (let i = 0; i < logiDeficit; i += 1) openPositions.push({ firmId: firm.id, role: 2, wage: firm.posted_wage });
+    for (let i = 0; i < salesDeficit; i += 1) openPositions.push({ firmId: firm.id, role: 3, wage: firm.posted_wage });
   }
-  openPositions.sort((a, b) => b.wage - a.wage);
-
-  const hired = new Set<number>();
   for (const job of openPositions) {
-    const worker = hirable.find((h) => !hired.has(h.id));
-    if (!worker) break;
+    const firm = state.firms[job.firmId]!;
+    firm.vacancies_posted_last_tick += 1;
+  }
+
+  const U = unemployed.length;
+  const V = openPositions.length;
+  const matchingEfficiency = Math.max(0, state.config.matching_efficiency ?? 0.75);
+  const matchingAlpha = Math.max(0, Math.min(1, state.config.matching_alpha ?? 0.5));
+  const maxMatches = Math.floor(
+    matchingEfficiency * Math.pow(U, matchingAlpha) * Math.pow(V, 1 - matchingAlpha)
+  );
+  const matches = Math.max(0, Math.min(U, V, maxMatches));
+
+  const unemploymentPool = [...unemployed];
+  const vacancyPool = [...openPositions];
+  ctx.rng.shuffleInPlace(unemploymentPool);
+  ctx.rng.shuffleInPlace(vacancyPool);
+
+  for (let i = 0; i < matches; i += 1) {
+    const worker = unemploymentPool[i]!;
+    const job = vacancyPool[i]!;
     worker.employer_id = job.firmId;
     worker.job_role = job.role;
-    hired.add(worker.id);
+    worker.contract_wage = job.wage;
     const firm = state.firms[job.firmId]!;
+    firm.vacancies_filled_last_tick += 1;
     if (job.role === 1) firm.num_prod_workers += 1;
     if (job.role === 2) firm.num_logi_workers += 1;
     if (job.role === 3) firm.num_sales_workers += 1;
     incEvent(ctx.event_counts, "hires");
+  }
+
+  for (const firm of state.firms) {
+    firm.unfilled_vacancies_last_tick = Math.max(
+      0,
+      firm.vacancies_posted_last_tick - firm.vacancies_filled_last_tick
+    );
   }
 
   for (const firm of activeFirms) {
@@ -140,9 +169,9 @@ export function runLaborPhase(state: SimulationState, ctx: PhaseContext, totalPa
     const prodDeficit = Math.max(0, firm.target_prod_workers - firm.num_prod_workers);
     const logiDeficit = Math.max(0, firm.target_logi_workers - firm.num_logi_workers);
     const salesDeficit = Math.max(0, firm.target_sales_workers - firm.num_sales_workers);
-    for (let i = 0; i < prodDeficit; i += 1) switchingJobs.push({ firmId: firm.id, role: 1, wage: firm.wage_rate });
-    for (let i = 0; i < logiDeficit; i += 1) switchingJobs.push({ firmId: firm.id, role: 2, wage: firm.wage_rate });
-    for (let i = 0; i < salesDeficit; i += 1) switchingJobs.push({ firmId: firm.id, role: 3, wage: firm.wage_rate });
+    for (let i = 0; i < prodDeficit; i += 1) switchingJobs.push({ firmId: firm.id, role: 1, wage: firm.posted_wage });
+    for (let i = 0; i < logiDeficit; i += 1) switchingJobs.push({ firmId: firm.id, role: 2, wage: firm.posted_wage });
+    for (let i = 0; i < salesDeficit; i += 1) switchingJobs.push({ firmId: firm.id, role: 3, wage: firm.posted_wage });
   }
 
   const employed = state.households.filter((h) => h.employer_id !== -1);
@@ -150,7 +179,7 @@ export function runLaborPhase(state: SimulationState, ctx: PhaseContext, totalPa
   const switchThreshold = state.config.job_switching_wage_threshold;
   for (const hh of employed) {
     const currentEmployer = hh.employer_id;
-    const currentWage = currentEmployer === -1 ? 0 : state.firms[currentEmployer]!.wage_rate;
+    const currentWage = currentEmployer === -1 ? 0 : hh.contract_wage;
     const offers = switchingJobs
       .filter((o) => o.firmId !== currentEmployer && o.wage > currentWage * switchThreshold)
       .sort((a, b) => b.wage - a.wage);
@@ -161,9 +190,11 @@ export function runLaborPhase(state: SimulationState, ctx: PhaseContext, totalPa
     if (hh.job_role === 1) prevFirm.num_prod_workers = Math.max(0, prevFirm.num_prod_workers - 1);
     if (hh.job_role === 2) prevFirm.num_logi_workers = Math.max(0, prevFirm.num_logi_workers - 1);
     if (hh.job_role === 3) prevFirm.num_sales_workers = Math.max(0, prevFirm.num_sales_workers - 1);
+    prevFirm.failed_to_hire_last_tick = true;
 
     hh.employer_id = best.firmId;
     hh.job_role = best.role;
+    hh.contract_wage = best.wage;
     const nextFirm = state.firms[best.firmId]!;
     if (best.role === 1) nextFirm.num_prod_workers += 1;
     if (best.role === 2) nextFirm.num_logi_workers += 1;

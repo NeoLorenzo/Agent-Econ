@@ -10,6 +10,7 @@
   --accent: #3b82f6;
   --accent-2: #22d3ee;
   --line: #20304f;
+  --chart-gap: 12px;
 }
 
 * {
@@ -23,18 +24,18 @@ body {
     radial-gradient(1200px 900px at 100% 0%, #0f766e33, transparent 60%),
     linear-gradient(160deg, #04060d, var(--bg));
   color: var(--ink);
+  min-height: 100vh;
 }
 
 #app {
-  max-width: 1280px;
-  margin: 0 auto;
-  padding: 16px;
-}
-
-h1 {
-  margin: 0 0 12px;
-  letter-spacing: 0.2px;
-  font-weight: 650;
+  width: 100%;
+  height: 100vh;
+  margin: 0;
+  padding: clamp(12px, 1.6vw, 24px);
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  gap: 10px;
+  overflow: hidden;
 }
 
 .controls {
@@ -106,13 +107,20 @@ h1 {
 }
 
 .dashboard {
-  margin-top: 12px;
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(460px, 1.7fr) minmax(420px, 1fr);
   gap: 12px;
+  min-height: 0;
+  height: 100%;
+  align-items: stretch;
+}
+
+#agent-canvas {
+  height: 100%;
 }
 
 canvas {
+  display: block;
   width: 100%;
   border: 1px solid var(--line);
   border-radius: 12px;
@@ -121,12 +129,60 @@ canvas {
 
 .charts {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  grid-auto-rows: minmax(210px, 1fr);
+  column-gap: var(--chart-gap);
+  row-gap: var(--chart-gap);
+  align-content: start;
+  min-height: 0;
+  height: 100%;
+  overflow: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.charts::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
+
+#app.visualizer-collapsed .dashboard {
+  grid-template-columns: 1fr;
+}
+
+#app.visualizer-collapsed #agent-canvas {
+  display: none;
+}
+
+#app.visualizer-collapsed .charts {
+  grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+  grid-auto-rows: minmax(250px, 1fr);
+}
+
+@media (max-width: 1200px) {
+  #app {
+    height: auto;
+    min-height: 100vh;
+    overflow: visible;
+  }
+
+  .dashboard {
+    grid-template-columns: 1fr;
+  }
+
+  #agent-canvas {
+    height: clamp(320px, 48vh, 700px);
+  }
+
+  .charts {
+    height: auto;
+    overflow: visible;
+  }
 }
 
 @media (max-width: 900px) {
   .charts {
     grid-template-columns: 1fr;
+    grid-auto-rows: minmax(180px, 1fr);
   }
 }

@@ -22,9 +22,24 @@ export interface SimulationConfig {
   production_per_worker: number;
   raw_material_cost_per_unit: number;
   target_inventory_production_ticks_factor: number;
+  sales_expectation_alpha?: number;
+  inventory_coverage_ticks?: number;
+  inventory_gap_correction_rate?: number;
   firm_initial_capital: number;
   M0: number;
   max_hires_per_tick_rate: number;
+  matching_efficiency?: number;
+  matching_alpha?: number;
+  initial_employment_rate?: number;
+  labor_share_target?: number;
+  target_profit_margin?: number;
+  target_labor_tightness?: number;
+  wage_adjustment_rate?: number;
+  worker_bargaining_power?: number;
+  reservation_wage_base?: number;
+  reservation_wage_dispersion?: number;
+  wage_search_adjustment_rate?: number;
+  wage_adjustment_speed?: number;
   seed: number;
   ticks_per_second: number;
   enable_proximity_choice: boolean;
@@ -43,9 +58,17 @@ export interface Firm {
   debt: number;
   price: number;
   wage_rate: number;
+  posted_wage: number;
+  avg_wage_paid: number;
+  break_even_wage: number;
+  expected_sales: number;
+  vacancies_posted_last_tick: number;
+  vacancies_filled_last_tick: number;
+  unfilled_vacancies_last_tick: number;
   inventory: number;
   target_inventory: number;
   revenue_this_tick: number;
+  revenue_last_tick: number;
   units_sold_last_tick: number;
   production_cost_last_tick: number;
   wages_paid_last_tick: number;
@@ -71,6 +94,8 @@ export interface Household {
   size: number;
   employer_id: number;
   job_role: 0 | 1 | 2 | 3;
+  contract_wage: number;
+  reservation_wage: number;
   last_shopping_firm_id: number;
 }
 
@@ -99,6 +124,9 @@ export interface SimulationState {
   firm_sales_ewma_long: number[];
   firm_profit_ewma_short: number[];
   firm_profit_ewma_long: number[];
+  cumulative_cash_destroyed_by_bankruptcy: number;
+  cumulative_inventory_destroyed_by_bankruptcy: number;
+  cumulative_debt_written_off_by_bankruptcy: number;
 }
 
 export interface TickTransaction {
@@ -136,5 +164,27 @@ export interface TickOutput {
   events: TickTransaction[];
   optional_snapshot?: {
     firm_bankrupt: boolean[];
+    firm_inventory: number[];
+    firm_price: number[];
+    firm_capital: number[];
+    firm_total_workers: number[];
+    firm_wage_rate: number[];
+    firm_posted_wage: number[];
+    firm_avg_wage_paid: number[];
+    firm_break_even_wage: number[];
+    avg_posted_wage_vacancy_weighted: number;
+    avg_actual_wage_worker_weighted: number;
+    household_mean_balance: number;
+    household_median_balance: number;
+    firm_share_excluding_bank_pct: number;
+    household_share_excluding_bank_pct: number;
+    unfilled_positions_active_firms_only: number;
+    unfilled_positions_all_firms: number;
+    cash_destroyed_by_bankruptcy_this_tick: number;
+    inventory_destroyed_by_bankruptcy_this_tick: number;
+    debt_written_off_by_bankruptcy_this_tick: number;
+    cumulative_cash_destroyed_by_bankruptcy: number;
+    cumulative_inventory_destroyed_by_bankruptcy: number;
+    cumulative_debt_written_off_by_bankruptcy: number;
   };
 }

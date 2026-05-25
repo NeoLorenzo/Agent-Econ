@@ -2,7 +2,7 @@ import type { SimulationConfig } from "@agent-econ/sim-core";
 
 export const defaultConfig: SimulationConfig = {
   N_H: 200,
-  N_F: 2,
+  N_F: 8,
   N_B: 1,
   interest_rate: 0.001,
   loan_repayment_rate: 0.01,
@@ -14,13 +14,25 @@ export const defaultConfig: SimulationConfig = {
   logistics_to_production_ratio: 0.2,
   sales_to_production_ratio: 0.1,
   household_size: 4,
-  food_per_person: 1,
-  production_per_worker: 5,
+  food_per_person: 0.5,
+  production_per_worker: 8,
   raw_material_cost_per_unit: 0.5,
   target_inventory_production_ticks_factor: 4,
+  sales_expectation_alpha: 0.35,
+  inventory_coverage_ticks: 4,
+  inventory_gap_correction_rate: 0.25,
   firm_initial_capital: 5000,
   M0: 40000,
   max_hires_per_tick_rate: 0.05,
+  matching_efficiency: 0.75,
+  matching_alpha: 0.5,
+  initial_employment_rate: 0.72,
+  labor_share_target: 0.55,
+  worker_bargaining_power: 0.5,
+  reservation_wage_base: 5.0,
+  reservation_wage_dispersion: 0.2,
+  wage_search_adjustment_rate: 0.12,
+  wage_adjustment_speed: 0.2,
   seed: 42,
   ticks_per_second: 5,
   enable_proximity_choice: true,
@@ -56,4 +68,3 @@ export const defaultConfig: SimulationConfig = {
     }
   }
 };
-
